@@ -67,7 +67,8 @@ export default function IssueAggregatorComponent(): JSX.Element | null {
 
     const [expandedIssue, setExpandedIssue] = useState<number | null>(null);
     const [geometry, setGeometry] = useState<Canvas['geometry'] | null>(null);
-
+    const [clickCoordinates, setClickCoordinates] = useState<{ x: number; y: number } | null>(null);
+    const [canvasRect, setCanvasRect] = useState<DOMRect | null>(null);
     const highlightedObjectsIDs = highlightedConflict?.annotationConflicts
         ?.map((annotationConflict: AnnotationConflict) => annotationConflict.serverID);
 
@@ -101,6 +102,11 @@ export default function IssueAggregatorComponent(): JSX.Element | null {
         if (canvasReady) {
             const { geometry: updatedGeometry } = canvasInstance;
             setGeometry(updatedGeometry);
+
+            const canvasElement = window.document.getElementById('cvat_canvas_wrapper');
+            if (canvasElement) {
+                setCanvasRect(canvasElement.getBoundingClientRect());
+            }
 
             const geometryListener = (): void => {
                 setGeometry(canvasInstance.geometry);
@@ -228,12 +234,16 @@ export default function IssueAggregatorComponent(): JSX.Element | null {
                     resolved={issueResolved}
                     highlight={highlight}
                     blur={blur}
+                    clickCoordinates={clickCoordinates}
+                    canvasRect={canvasRect}
                     collapse={() => {
                         setExpandedIssue(null);
+                        setClickCoordinates(null);
                     }}
                     resolve={() => {
                         dispatch(resolveIssueAsync(issue.id));
                         setExpandedIssue(null);
+                        setClickCoordinates(null);
                     }}
                     reopen={() => {
                         dispatch(reopenIssueAsync(issue.id));
@@ -255,7 +265,12 @@ export default function IssueAggregatorComponent(): JSX.Element | null {
                     resolved={issueResolved}
                     highlight={highlight}
                     blur={blur}
-                    onClick={() => {
+                    onClick={(event) => {
+                        const clickCoords = {
+                            x: event.clientX,
+                            y: event.clientY,
+                        };
+                        setClickCoordinates(clickCoords);
                         setExpandedIssue(id);
                     }}
                 />,
