@@ -11,6 +11,7 @@ import { CVATMenuEditLabel } from 'components/common/cvat-menu-edit-label';
 
 interface MenuItemsData {
     taskId: number;
+    projectId: number | null;
     isAutomaticAnnotationEnabled: boolean;
     isConsensusEnabled: boolean;
     isMergingConsensusEnabled: boolean;
@@ -21,7 +22,7 @@ interface MenuItemsData {
     onExportDataset: () => void;
     onBackupTask: () => void;
     onRunAutoAnnotation: (() => void) | null;
-    onMoveTaskToProject: (() => void) | null;
+    onMoveTaskToProject: () => void;
     onDeleteTask: () => void;
     startEditField: (key: string) => void;
 }
@@ -30,6 +31,7 @@ export default function TaskActionsItems(menuItemsData: MenuItemsData, taskMenuP
     const {
         startEditField,
         taskId,
+        projectId,
         pluginActions,
         isAutomaticAnnotationEnabled,
         isConsensusEnabled,
@@ -85,6 +87,14 @@ export default function TaskActionsItems(menuItemsData: MenuItemsData, taskMenuP
         label: <CVATMenuEditLabel>Assignee</CVATMenuEditLabel>,
     }, 50]);
 
+    if (!projectId) {
+        menuItems.push([{
+            key: 'edit_organization',
+            onClick: () => startEditField('organization'),
+            label: <CVATMenuEditLabel>Organization</CVATMenuEditLabel>,
+        }, 51]);
+    }
+
     menuItems.push([{
         key: 'view-analytics',
         label: <Link to={`/tasks/${taskId}/analytics`}>View analytics</Link>,
@@ -112,7 +122,7 @@ export default function TaskActionsItems(menuItemsData: MenuItemsData, taskMenuP
         }, 80]);
     }
 
-    if (onMoveTaskToProject) {
+    if (!projectId) {
         menuItems.push([{
             key: 'move_task_to_project',
             onClick: onMoveTaskToProject,

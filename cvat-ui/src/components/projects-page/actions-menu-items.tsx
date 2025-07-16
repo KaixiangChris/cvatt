@@ -59,6 +59,12 @@ export default function ProjectActionsItems(
     }, 30]);
 
     menuItems.push([{
+        key: 'edit_organization',
+        onClick: () => startEditField('organization'),
+        label: <CVATMenuEditLabel>Organization</CVATMenuEditLabel>,
+    }, 31]);
+
+    menuItems.push([{
         key: 'view-analytics',
         label: <Link to={`/projects/${projectId}/analytics`}>View analytics</Link>,
     }, 40]);

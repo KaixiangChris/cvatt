@@ -32,6 +32,8 @@ export enum TasksActionTypes {
     UPDATE_TASK = 'UPDATE_TASK',
     UPDATE_TASK_SUCCESS = 'UPDATE_TASK_SUCCESS',
     UPDATE_TASK_FAILED = 'UPDATE_TASK_FAILED',
+    OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL = 'OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL',
+    CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL = 'CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL',
 }
 
 function getTasks(query: Partial<TasksQuery>, updateQuery: boolean, fetchingTimestamp: number): AnyAction {
@@ -320,6 +322,10 @@ ThunkAction {
     };
 }
 
+export enum TaskUpdateTypes {
+    UPDATE_ORGANIZATION = 'UPDATE_ORGANIZATION',
+}
+
 function updateTask(taskId: number): AnyAction {
     return {
         type: TasksActionTypes.UPDATE_TASK,
@@ -329,12 +335,13 @@ function updateTask(taskId: number): AnyAction {
     };
 }
 
-function updateTaskFailed(taskId: number, error: any): AnyAction {
+function updateTaskFailed(taskId: number, error: any, message?: string): AnyAction {
     return {
         type: TasksActionTypes.UPDATE_TASK_FAILED,
         payload: {
             taskId,
             error,
+            message,
         },
     };
 }
@@ -342,6 +349,7 @@ function updateTaskFailed(taskId: number, error: any): AnyAction {
 export function updateTaskAsync(
     taskInstance: Task,
     fields: Parameters<Task['save']>[0],
+    updateType?: TaskUpdateTypes,
 ): ThunkAction<Promise<Task>> {
     return async (dispatch: ThunkDispatch): Promise<Task> => {
         try {
@@ -350,7 +358,11 @@ export function updateTaskAsync(
             dispatch(updateTaskInState(updated));
             return updated;
         } catch (error) {
-            dispatch(updateTaskFailed(taskInstance.id, error));
+            let message = '';
+            if (updateType === TaskUpdateTypes.UPDATE_ORGANIZATION) {
+                message = `Could not transfer the task #${taskInstance.id} to the new workspace`;
+            }
+            dispatch(updateTaskFailed(taskInstance.id, error, message));
             throw error;
         }
     };
@@ -363,6 +375,24 @@ export function switchMoveTaskModalVisible(visible: boolean, taskId: number | nu
             taskId,
             visible,
         },
+    };
+
+    return action;
+}
+
+export function openLinkedCloudStorageUpdatingModal(task: Task): AnyAction {
+    const action = {
+        type: TasksActionTypes.OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL,
+        payload: { task },
+    };
+
+    return action;
+}
+
+export function closeLinkedCloudStorageUpdatingModal(): AnyAction {
+    const action = {
+        type: TasksActionTypes.CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL,
+        payload: {},
     };
 
     return action;

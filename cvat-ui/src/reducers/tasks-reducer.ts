@@ -36,6 +36,9 @@ const defaultState: TasksState = {
         deletes: {},
         updates: {},
     },
+    updateWorkspace: {
+        instance: null,
+    },
 };
 
 export default (state: TasksState = defaultState, action: AnyAction): TasksState => {
@@ -225,6 +228,23 @@ export default (state: TasksState = defaultState, action: AnyAction): TasksState
                 activities: {
                     ...state.activities,
                     updates: omit(updates, taskId),
+                },
+            };
+        }
+        case TasksActionTypes.OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL: {
+            const { task } = action.payload;
+            return {
+                ...state,
+                updateWorkspace: {
+                    instance: task,
+                },
+            };
+        }
+        case TasksActionTypes.CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL: {
+            return {
+                ...state,
+                updateWorkspace: {
+                    instance: null,
                 },
             };
         }

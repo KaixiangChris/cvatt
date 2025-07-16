@@ -739,7 +739,7 @@ export default function (state = defaultState, action: AnyAction): Notifications
             };
         }
         case TasksActionTypes.UPDATE_TASK_FAILED: {
-            const { taskId } = action.payload;
+            const { taskId, error, message } = action.payload;
             return {
                 ...state,
                 errors: {
@@ -747,8 +747,10 @@ export default function (state = defaultState, action: AnyAction): Notifications
                     tasks: {
                         ...state.errors.tasks,
                         updating: {
-                            message: `Could not update the [task #${taskId}](/tasks/${taskId})`,
-                            reason: action.payload.error.toString(),
+                            message:
+                                message || `Could not update the [task #${taskId}](/tasks/${taskId})`,
+                            reason: error.toString(),
+                            shouldLog: shouldLog(error),
                             className: 'cvat-notification-notice-update-task-failed',
                         },
                     },
@@ -873,7 +875,7 @@ export default function (state = defaultState, action: AnyAction): Notifications
             };
         }
         case ProjectsActionTypes.UPDATE_PROJECT_FAILED: {
-            const { projectId } = action.payload;
+            const { projectId, error, message } = action.payload;
             return {
                 ...state,
                 errors: {
@@ -881,9 +883,11 @@ export default function (state = defaultState, action: AnyAction): Notifications
                     projects: {
                         ...state.errors.projects,
                         creating: {
-                            message: `Could not update [project #${projectId}](/project/${projectId})`,
-                            reason: action.payload.error,
+                            message:
+                                message || `Could not update [project #${projectId}](/project/${projectId})`,
+                            reason: error.toString(),
                             className: 'cvat-notification-notice-update-project-failed',
+                            shouldLog: shouldLog(error),
                         },
                     },
                 },
@@ -1910,6 +1914,23 @@ export default function (state = defaultState, action: AnyAction): Notifications
                             reason: action.payload.error,
                             shouldLog: shouldLog(action.payload.error),
                             className: 'cvat-notification-notice-update-organization-membership-failed',
+                        },
+                    },
+                },
+            };
+        }
+        case OrganizationActionsTypes.GET_ORGANIZATIONS_FAILED: {
+            const { error } = action.payload;
+            return {
+                ...state,
+                errors: {
+                    ...state.errors,
+                    organizations: {
+                        ...state.errors.organizations,
+                        fetching: {
+                            message: 'Could not fetch the list of organizations',
+                            reason: error,
+                            shouldLog: shouldLog(error),
                         },
                     },
                 },

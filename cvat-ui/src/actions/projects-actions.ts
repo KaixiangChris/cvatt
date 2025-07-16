@@ -33,9 +33,11 @@ export enum ProjectsActionTypes {
     UPDATE_PROJECT = 'UPDATE_PROJECT',
     UPDATE_PROJECT_SUCCESS = 'UPDATE_PROJECT_SUCCESS',
     UPDATE_PROJECT_FAILED = 'UPDATE_PROJECT_FAILED',
+    OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL = 'OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL',
+    CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL = 'CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL',
 }
 
-const projectActions = {
+export const projectActions = {
     getProjects: (fetchingTimestamp: number) => createAction(ProjectsActionTypes.GET_PROJECTS, { fetchingTimestamp }),
     getProjectsSuccess: (array: any[], count: number) => (
         createAction(ProjectsActionTypes.GET_PROJECTS_SUCCESS, { array, count })
@@ -69,7 +71,15 @@ const projectActions = {
     updateProjectSuccess: (project: Project) => (
         createAction(ProjectsActionTypes.UPDATE_PROJECT_SUCCESS, { project })
     ),
-    updateProjectFailed: (error: any) => createAction(ProjectsActionTypes.UPDATE_PROJECT_FAILED, { error }),
+    updateProjectFailed: (projectId: number, error: any, message?: string) => (
+        createAction(ProjectsActionTypes.UPDATE_PROJECT_FAILED, { projectId, error, message })
+    ),
+    openLinkedCloudStorageUpdatingModal: (project: Project) => (
+        createAction(ProjectsActionTypes.OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL, { project })
+    ),
+    closeLinkedCloudStorageUpdatingModal: () => (
+        createAction(ProjectsActionTypes.CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL, { })
+    ),
 };
 
 export type ProjectActions = ActionUnion<typeof projectActions>;
@@ -171,8 +181,13 @@ export const getProjectsPreviewAsync = (project: any): ThunkAction => async (dis
     }
 };
 
+export enum ProjectUpdateTypes {
+    UPDATE_ORGANIZATION = 'UPDATE_ORGANIZATION',
+}
+
 export function updateProjectAsync(
     projectInstance: Project,
+    updateType?: ProjectUpdateTypes,
 ): ThunkAction<Promise<Project>> {
     return async (dispatch: ThunkDispatch): Promise<Project> => {
         dispatch(projectActions.updateProject(projectInstance.id));
@@ -181,7 +196,11 @@ export function updateProjectAsync(
             dispatch(projectActions.updateProjectSuccess(updatedProject));
             return updatedProject;
         } catch (error) {
-            dispatch(projectActions.updateProjectFailed(error));
+            let message = '';
+            if (updateType === ProjectUpdateTypes.UPDATE_ORGANIZATION) {
+                message = `Could not transfer the project #${projectInstance.id} to the new workspace`;
+            }
+            dispatch(projectActions.updateProjectFailed(projectInstance.id, error, message));
             throw error;
         }
     };

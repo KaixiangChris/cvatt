@@ -44,6 +44,9 @@ const defaultState: ProjectsState = {
         },
         updates: {},
     },
+    updateWorkspace: {
+        instance: null,
+    },
 };
 
 export default (state: ProjectsState = defaultState, action: AnyAction): ProjectsState => {
@@ -249,6 +252,23 @@ export default (state: ProjectsState = defaultState, action: AnyAction): Project
                 activities: {
                     ...state.activities,
                     updates: omit(updates, projectId),
+                },
+            };
+        }
+        case ProjectsActionTypes.OPEN_LINKED_CLOUD_STORAGE_UPDATING_MODAL: {
+            const { project } = action.payload;
+            return {
+                ...state,
+                updateWorkspace: {
+                    instance: project,
+                },
+            };
+        }
+        case ProjectsActionTypes.CLOSE_LINKED_CLOUD_STORAGE_UPDATING_MODAL: {
+            return {
+                ...state,
+                updateWorkspace: {
+                    instance: null,
                 },
             };
         }
