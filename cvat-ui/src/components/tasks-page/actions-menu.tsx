@@ -16,16 +16,21 @@ import { modelsActions } from 'actions/models-actions';
 import { mergeConsensusJobsAsync } from 'actions/consensus-actions';
 import { deleteTaskAsync, switchMoveTaskModalVisible, updateTaskAsync } from 'actions/tasks-actions';
 import UserSelector from 'components/task-page/user-selector';
+import { makeBulkOperationAsync } from 'actions/selection-actions';
 import TaskActionsItems from './actions-menu-items';
 
 interface Props {
     taskInstance: Task;
     triggerElement: JSX.Element;
+    dropdownTrigger?: ('click' | 'hover' | 'contextMenu')[];
 }
 
-function TaskActionsComponent(props: Props): JSX.Element {
-    const { taskInstance, triggerElement } = props;
+function TaskActionsComponent(props: Readonly<Props>): JSX.Element {
+    const { taskInstance, triggerElement, dropdownTrigger } = props;
     const dispatch = useDispatch();
+
+    const selectedIds = useSelector((state: CombinedState) => state.selection.selected);
+    const allTasks = useSelector((state: CombinedState) => state.tasks.current);
 
     const pluginActions = usePlugins((state: CombinedState) => state.plugins.components.taskActions.items, props);
     const {
@@ -91,26 +96,51 @@ function TaskActionsComponent(props: Props): JSX.Element {
         }
     }, [taskInstance.id]);
 
-    const onUpdateTaskAssignee = useCallback((assignee: User | null) => {
-        taskInstance.assignee = assignee;
-        dispatch(updateTaskAsync(taskInstance, { assignee })).then(stopEditField);
-    }, [taskInstance]);
+    const onUpdateTaskAssignee = useCallback(async (assignee: User | null) => {
+        const allTaskIDs = selectedIds.includes(taskInstance.id) ? selectedIds : [taskInstance.id, ...selectedIds];
+        const tasksToUpdate = allTasks.filter((task) => allTaskIDs.includes(task.id));
+
+        await dispatch(makeBulkOperationAsync(
+            tasksToUpdate,
+            async (task) => {
+                task.assignee = assignee;
+                await dispatch(updateTaskAsync(task, { assignee }));
+            },
+            (task, idx, total) => `Updating assignee for task #${task.id} (${idx + 1}/${total})`,
+        ));
+
+        stopEditField();
+    }, [taskInstance, selectedIds, allTasks, stopEditField, dispatch]);
 
     const onDeleteTask = useCallback(() => {
+        const tasksToDelete = allTasks.filter((task) => selectedIds.includes(task.id));
+        const isBulk = tasksToDelete.length > 1;
         Modal.confirm({
-            title: `The task ${taskInstance.id} will be deleted`,
-            content: 'All related data (images, annotations) will be lost. Continue?',
+            title: isBulk ?
+                `Delete ${tasksToDelete.length} selected tasks` :
+                `The task ${taskInstance.id} will be deleted`,
+            content: isBulk ?
+                'All related data (images, annotations) for all selected tasks will be lost. Continue?' :
+                'All related data (images, annotations) will be lost. Continue?',
             className: 'cvat-modal-confirm-delete-task',
             onOk: () => {
-                dispatch(deleteTaskAsync(taskInstance));
+                setTimeout(() => {
+                    dispatch(makeBulkOperationAsync(
+                        tasksToDelete.length ? tasksToDelete : [taskInstance],
+                        async (task) => {
+                            await dispatch(deleteTaskAsync(task));
+                        },
+                        (task, idx, total) => `Deleting task #${task.id} (${idx + 1}/${total})`,
+                    ));
+                }, 0);
             },
             okButtonProps: {
                 type: 'primary',
                 danger: true,
             },
-            okText: 'Delete',
+            okText: isBulk ? 'Delete selected' : 'Delete',
         });
-    }, [taskInstance]);
+    }, [taskInstance, allTasks, selectedIds, dispatch]);
 
     let menuItems;
     if (editField) {
@@ -148,13 +178,14 @@ function TaskActionsComponent(props: Props): JSX.Element {
             onRunAutoAnnotation,
             onMoveTaskToProject: taskInstance.projectId === null ? onMoveTaskToProject : null,
             onDeleteTask,
+            selectedIds,
         }, props);
     }
 
     return (
         <Dropdown
             destroyPopupOnHide
-            trigger={['click']}
+            trigger={dropdownTrigger || ['click']}
             open={dropdownOpen}
             onOpenChange={onOpenChange}
             menu={{

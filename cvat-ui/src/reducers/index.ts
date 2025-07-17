@@ -257,6 +257,18 @@ export interface CloudStoragesState {
     };
 }
 
+export interface SelectionStatus {
+    message: string;
+    percent: number;
+}
+
+export interface SelectionState {
+    selected: (number | string)[];
+    fetching: boolean;
+    status: { message: string; percent: number } | null;
+    cancelled: boolean;
+}
+
 export enum SupportedPlugins {
     ANALYTICS = 'ANALYTICS',
     MODELS = 'MODELS',
@@ -643,6 +655,17 @@ export interface NotificationsState {
             fetching: null | ErrorState;
             canceling: null | ErrorState;
             deleting: null | ErrorState;
+        };
+        selection: {
+            bulkOperation: {
+                message: string,
+                remainingItemsCount: number,
+                retryPayload: {
+                    items: any[],
+                    operation: (item: any, idx: number, total: number) => Promise<void>,
+                    statusMessage: (item: any, idx: number, total: number) => string,
+                },
+            } | null;
         }
     };
     messages: {
@@ -1015,6 +1038,11 @@ export interface WebhooksState {
     totalCount: number;
     fetching: boolean;
     query: WebhooksQuery;
+    activities: {
+        deletes: {
+            [webhookId: number]: boolean; // deleted (deleting if in dictionary)
+        };
+    }
 }
 
 export interface InvitationsQuery {
@@ -1070,6 +1098,7 @@ export interface CombinedState {
     invitations: InvitationsState;
     webhooks: WebhooksState;
     requests: RequestsState;
+    selection: SelectionState;
     serverAPI: ServerAPIState;
     navigation: NavigationState;
 }
